@@ -80,6 +80,7 @@ void LinkedList_Push(LinkedList *list, LLPayload_t payload) {
     // STEP 3: typical case; list has >=1 elements
     ln->prev = NULL;
     ln->next = list->head;
+    list->head->prev = ln;
     list->head = ln;
     list->num_elements++;
   }
@@ -98,20 +99,19 @@ bool LinkedList_Pop(LinkedList *list, LLPayload_t *payload_ptr) {
   if (list->num_elements == 0) {
     return false;
   }
-  else if (list->num_elements == 1) {
-    LinkedListNode *ln = list->head;
-    *payload_ptr = ln->payload;
-    free(ln);
+
+  LinkedListNode *ln = list->head;
+  *payload_ptr = ln->payload;
+
+  if (list->num_elements == 1) {
     list->head = list->tail = NULL;
-    list->num_elements = 0;
   } else {
-    LinkedListNode *ln = list->head;
-    *payload_ptr = ln->payload;
     list->head = ln->next;
     list->head->prev = NULL;
-    free(ln);
-    list->num_elements--;
   }
+
+  free(ln);
+  list->num_elements--;
 
   return true;  // you may need to change this return value
 }
@@ -122,6 +122,27 @@ void LinkedList_Append(LinkedList *list, LLPayload_t payload) {
   // STEP 5: implement LinkedList_Append.  It's kind of like
   // LinkedList_Push, but obviously you need to add to the end
   // instead of the beginning.
+  // Allocate space for the new node.
+  LinkedListNode *ln = (LinkedListNode *) malloc(sizeof(LinkedListNode));
+  Verify333(ln != NULL);
+
+  // Set the payload
+  ln->payload = payload;
+
+  if (list->num_elements == 0) {
+    // Degenerate case; list is currently empty
+    Verify333(list->head == NULL);
+    Verify333(list->tail == NULL);
+    ln->next = ln->prev = NULL;
+    list->head = list->tail = ln;
+    list->num_elements = 1;
+  } else {
+    ln->next = NULL;
+    ln->prev = list->tail;
+    list->tail->next = ln;
+    list->tail = ln;
+    list->num_elements++;
+  }
 }
 
 void LinkedList_Sort(LinkedList *list, bool ascending,
@@ -197,6 +218,10 @@ bool LLIterator_Next(LLIterator *iter) {
   // you succeed, false otherwise
   // Note that if the iterator is already at the last node,
   // you should move the iterator past the end of the list
+  iter->node = iter->node->next;
+  if (iter->node == NULL) {
+    return false;
+  }
 
   return true;  // you may need to change this return value
 }
@@ -227,7 +252,32 @@ bool LLIterator_Remove(LLIterator *iter,
   // Be sure to call the payload_free_function to free the payload
   // the iterator is pointing to, and also free any LinkedList
   // data structure element as appropriate.
+  LinkedListNode *ln = iter->node;
+  payload_free_function(ln->payload);
+  if (iter->list->num_elements == 1) {
+    free(ln);
+    iter->list->head = iter->list->tail = NULL;
+    iter->list->num_elements = 0;
+    iter->node = NULL;
+    return false;
+  }
 
+  if (ln == iter->list->head) {
+    iter->list->head = ln->next;
+    iter->list->head->prev = NULL;
+    iter->node = ln->next;  // move to successor
+  } else if (ln == iter->list->tail) {
+    iter->list->tail = ln->prev;
+    iter->list->tail->next = NULL;
+    iter->node = ln->prev;  // move back to predecessor
+  } else {
+    ln->prev->next = ln->next;
+    ln->next->prev = ln->prev;
+    iter->node = ln->next;  // move to successor
+  }
+
+  free(ln);
+  iter->list->num_elements--;
 
   return true;  // you may need to change this return value
 }
@@ -241,6 +291,22 @@ bool LLSlice(LinkedList *list, LLPayload_t *payload_ptr) {
   Verify333(list != NULL);
 
   // STEP 8: implement LLSlice.
+  if (list->num_elements == 0) {
+    return false;
+  }
+  
+  LinkedListNode *ln = list->tail;
+  *payload_ptr = ln->payload;
+
+  if (list->num_elements == 1) {
+    list->head = list->tail = NULL;
+  } else {
+    list->tail = ln->prev;
+    list->tail->next = NULL;
+  }
+
+  free(ln);
+  list->num_elements--;
 
   return true;  // you may need to change this return value
 }
