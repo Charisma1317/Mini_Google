@@ -26,6 +26,9 @@ LinkedList* LinkedList_Allocate(void) {
   Verify333(ll != NULL);
 
   // STEP 1: initialize the newly allocated record structure.
+  ll->head = NULL;
+  ll->tail = NULL;
+  ll->num_elements = 0;
 
   // Return our newly minted linked list.
   return ll;
@@ -39,6 +42,13 @@ void LinkedList_Free(LinkedList *list,
   // STEP 2: sweep through the list and free all of the nodes' payloads
   // (using the payload_free_function supplied as an argument) and
   // the nodes themselves.
+  LinkedListNode* curr = list->head;
+  while(curr != NULL) {
+    LinkedListNode* next = curr->next;
+    payload_free_function(curr->payload);
+    free(curr);
+    curr = next;
+  }
 
   // free the LinkedList
   free(list);
@@ -68,6 +78,10 @@ void LinkedList_Push(LinkedList *list, LLPayload_t payload) {
     list->num_elements = 1;
   } else {
     // STEP 3: typical case; list has >=1 elements
+    ln->prev = NULL;
+    ln->next = list->head;
+    list->head = ln;
+    list->num_elements++;
   }
 }
 
@@ -81,6 +95,23 @@ bool LinkedList_Pop(LinkedList *list, LLPayload_t *payload_ptr) {
   // and (b) the general case of a list with >=2 elements in it.
   // Be sure to call free() to deallocate the memory that was
   // previously allocated by LinkedList_Push().
+  if (list->num_elements == 0) {
+    return false;
+  }
+  else if (list->num_elements == 1) {
+    LinkedListNode *ln = list->head;
+    *payload_ptr = ln->payload;
+    free(ln);
+    list->head = list->tail = NULL;
+    list->num_elements = 0;
+  } else {
+    LinkedListNode *ln = list->head;
+    *payload_ptr = ln->payload;
+    list->head = ln->next;
+    list->head->prev = NULL;
+    free(ln);
+    list->num_elements--;
+  }
 
   return true;  // you may need to change this return value
 }
