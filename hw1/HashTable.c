@@ -118,16 +118,23 @@ int HashTable_NumElements(HashTable *table) {
   return table->num_elements;
 }
 
-static bool UpdateExistingKey(LinkedList *chain, HTKeyValue_t newkeyvalue, 
-  HTKeyValue_t *oldkeyvalue) {
+// Looks up a key in the given chain.
+// - If found, *payload_out points at the HTKeyValue_t stored in the chain.
+// - If remove == true, also removes that element from the chain
+//   (but does NOT free the payload).
+// Returns true if found, false if not.
+static bool LookupOrRemove(LinkedList *chain, HTKey_t key, 
+  HTKeyValue_t **payload_out, bool remove) {
   LLIterator *iter = LLIterator_Allocate(chain);
 
   while (LLIterator_IsValid(iter)) {
     HTKeyValue_t *payload;
     LLIterator_Get(iter, (LLPayload_t*) &payload);
-    if (payload->key == newkeyvalue.key) {
-      *oldkeyvalue = *payload;
-      *payload = newkeyvalue;
+    if (payload->key == key) {
+      *payload_out = payload;
+      if (remove) {
+        LLIterator_Remove(iter, LLNoOpFree);
+      }
       LLIterator_Free(iter);
       return true;
     }
@@ -157,23 +164,20 @@ bool HashTable_Insert(HashTable *table,
   // and optionally remove a key within a chain, rather than putting
   // all that logic inside here.  You might also find that your helper
   // can be reused in steps 2 and 3.
-  if (chain == NULL) {
-    chain = LinkedList_Allocate();
-    Verify333(chain != NULL);
-    table->buckets[bucket] = chain;
-  }
-  if (UpdateExistingKey(chain, newkeyvalue, oldkeyvalue)) {
+  HTKeyValue_t *payload;
+  if (LookupOrRemove(chain, newkeyvalue.key, &payload, false)) {
+    *oldkeyvalue = *payload;
+    *payload = newkeyvalue;
     return true;
   }
-  else {
-    HTKeyValue_t *payload = (HTKeyValue_t *) malloc(sizeof(HTKeyValue_t));
-    Verify333(payload != NULL);
-    *payload = newkeyvalue;
 
-    LinkedList_Push(chain, (LLPayload_t) payload);
-    table->num_elements++;
-    return false;
-  }
+  payload = (HTKeyValue_t*) malloc(sizeof(HTKeyValue_t));
+  Verify333(payload != NULL);
+  *payload = newkeyvalue;
+
+  LinkedList_Push(chain, (LLPayload_t) payload);
+  table->num_elements++;
+  return false;
 }
 
 bool HashTable_Find(HashTable *table,
@@ -182,8 +186,21 @@ bool HashTable_Find(HashTable *table,
   Verify333(table != NULL);
 
   // STEP 2: implement HashTable_Find.
+  int bucket;
+  LinkedList *chain;
 
-  return false;  // you may need to change this return value
+  Verify333(table != NULL);
+
+  // Calculate which bucket and chain we're inserting into.
+  bucket = HashKeyToBucketNum(table, key);
+  chain = table->buckets[bucket];
+  
+  HTKeyValue_t *payload;
+  if (LookupOrRemove(chain, key, &payload, false)) {
+    *keyvalue = *payload;
+    return true;
+  }
+  return false;
 }
 
 bool HashTable_Remove(HashTable *table,
@@ -192,8 +209,23 @@ bool HashTable_Remove(HashTable *table,
   Verify333(table != NULL);
 
   // STEP 3: implement HashTable_Remove.
+  int bucket;
+  LinkedList *chain;
 
-  return 0;  // you may need to change this return value
+  Verify333(table != NULL);
+
+  // Calculate which bucket and chain we're inserting into.
+  bucket = HashKeyToBucketNum(table, key);
+  chain = table->buckets[bucket];
+
+  HTKeyValue_t *payload;
+  if (LookupOrRemove(chain, key, &payload, true)) {
+    table->num_elements--;
+    *keyvalue = *payload;
+    free(payload);
+    return true;
+  }
+  return false;
 }
 
 
