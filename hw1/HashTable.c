@@ -118,6 +118,26 @@ int HashTable_NumElements(HashTable *table) {
   return table->num_elements;
 }
 
+static bool UpdateExistingKey(LinkedList *chain, HTKeyValue_t newkeyvalue, 
+  HTKeyValue_t *oldkeyvalue) {
+  LLIterator *iter = LLIterator_Allocate(chain);
+
+  while (LLIterator_IsValid(iter)) {
+    HTKeyValue_t *payload;
+    LLIterator_Get(iter, (LLPayload_t*) &payload);
+    if (payload->key == newkeyvalue.key) {
+      *oldkeyvalue = *payload;
+      *payload = newkeyvalue;
+      LLIterator_Free(iter);
+      return true;
+    }
+    LLIterator_Next(iter);
+  }
+
+  LLIterator_Free(iter);
+  return false;
+}
+
 bool HashTable_Insert(HashTable *table,
                       HTKeyValue_t newkeyvalue,
                       HTKeyValue_t *oldkeyvalue) {
@@ -137,8 +157,23 @@ bool HashTable_Insert(HashTable *table,
   // and optionally remove a key within a chain, rather than putting
   // all that logic inside here.  You might also find that your helper
   // can be reused in steps 2 and 3.
+  if (chain == NULL) {
+    chain = LinkedList_Allocate();
+    Verify333(chain != NULL);
+    table->buckets[bucket] = chain;
+  }
+  if (UpdateExistingKey(chain, newkeyvalue, oldkeyvalue)) {
+    return true;
+  }
+  else {
+    HTKeyValue_t *payload = (HTKeyValue_t *) malloc(sizeof(HTKeyValue_t));
+    Verify333(payload != NULL);
+    *payload = newkeyvalue;
 
-  return 0;  // you may need to change this return value
+    LinkedList_Push(chain, (LLPayload_t) payload);
+    table->num_elements++;
+    return false;
+  }
 }
 
 bool HashTable_Find(HashTable *table,
