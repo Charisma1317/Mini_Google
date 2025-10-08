@@ -277,23 +277,47 @@ bool HTIterator_IsValid(HTIterator *iter) {
   Verify333(iter != NULL);
 
   // STEP 4: implement HTIterator_IsValid.
-
-  return true;  // you may need to change this return value
+  return LLIterator_IsValid(iter->bucket_it);
 }
 
 bool HTIterator_Next(HTIterator *iter) {
   Verify333(iter != NULL);
 
   // STEP 5: implement HTIterator_Next.
+  if (LLIterator_Next(iter->bucket_it)) {
+    return true;
+  }
 
-  return true;  // you may need to change this return value
+  int bucket = iter->bucket_idx + 1;
+  while (bucket < iter->ht->num_buckets) {
+    LinkedList *chain = iter->ht->buckets[bucket];
+
+    if (LinkedList_NumElements(chain) > 0) {
+          iter->bucket_idx = bucket;
+          LLIterator_Free(iter->bucket_it);
+          iter->bucket_it = LLIterator_Allocate(chain);
+          return true;
+    }
+    bucket++;
+  } 
+
+  LLIterator_Free(iter->bucket_it);
+  iter->bucket_it = NULL;
+  return false;
 }
 
 bool HTIterator_Get(HTIterator *iter, HTKeyValue_t *keyvalue) {
   Verify333(iter != NULL);
 
   // STEP 6: implement HTIterator_Get.
+  if (!LLIterator_IsValid(iter->bucket_it)) {
+    return false;
+  }
 
+  LLPayload_t payload;
+  LLIterator_Get(iter->bucket_it, &payload);
+
+  *keyvalue = *((HTKeyValue_t*) payload);
   return true;  // you may need to change this return value
 }
 
