@@ -120,8 +120,7 @@ int HashTable_NumElements(HashTable *table) {
 
 // Looks up a key in the given chain.
 // - If found, *payload_out points at the HTKeyValue_t stored in the chain.
-// - If remove == true, also removes that element from the chain
-//   (but does NOT free the payload).
+// - If remove == true, also removes that element from the chain.
 // Returns true if found, false if not.
 static bool LookupOrRemove(LinkedList *chain, HTKey_t key, 
   HTKeyValue_t **payload_out, bool remove) {
@@ -130,6 +129,7 @@ static bool LookupOrRemove(LinkedList *chain, HTKey_t key,
   while (LLIterator_IsValid(iter)) {
     HTKeyValue_t *payload;
     LLIterator_Get(iter, (LLPayload_t*) &payload);
+
     if (payload->key == key) {
       *payload_out = payload;
       if (remove) {
@@ -138,6 +138,7 @@ static bool LookupOrRemove(LinkedList *chain, HTKey_t key,
       LLIterator_Free(iter);
       return true;
     }
+
     LLIterator_Next(iter);
   }
 
@@ -277,6 +278,10 @@ bool HTIterator_IsValid(HTIterator *iter) {
   Verify333(iter != NULL);
 
   // STEP 4: implement HTIterator_IsValid.
+  if (iter->bucket_it == NULL) {
+    return false;
+  }
+  
   return LLIterator_IsValid(iter->bucket_it);
 }
 
@@ -284,6 +289,10 @@ bool HTIterator_Next(HTIterator *iter) {
   Verify333(iter != NULL);
 
   // STEP 5: implement HTIterator_Next.
+  if (iter->bucket_it == NULL) {
+    return false;
+  }
+
   if (LLIterator_Next(iter->bucket_it)) {
     return true;
   }
@@ -293,10 +302,10 @@ bool HTIterator_Next(HTIterator *iter) {
     LinkedList *chain = iter->ht->buckets[bucket];
 
     if (LinkedList_NumElements(chain) > 0) {
-          iter->bucket_idx = bucket;
-          LLIterator_Free(iter->bucket_it);
-          iter->bucket_it = LLIterator_Allocate(chain);
-          return true;
+      iter->bucket_idx = bucket;
+      LLIterator_Free(iter->bucket_it);
+      iter->bucket_it = LLIterator_Allocate(chain);
+      return true;
     }
     bucket++;
   } 
@@ -310,15 +319,15 @@ bool HTIterator_Get(HTIterator *iter, HTKeyValue_t *keyvalue) {
   Verify333(iter != NULL);
 
   // STEP 6: implement HTIterator_Get.
-  if (!LLIterator_IsValid(iter->bucket_it)) {
+  if (iter->bucket_it == NULL) {
     return false;
   }
 
   LLPayload_t payload;
   LLIterator_Get(iter->bucket_it, &payload);
 
-  *keyvalue = *((HTKeyValue_t*) payload);
-  return true;  // you may need to change this return value
+  *keyvalue = *((HTKeyValue_t *) payload);
+  return true;
 }
 
 bool HTIterator_Remove(HTIterator *iter, HTKeyValue_t *keyvalue) {

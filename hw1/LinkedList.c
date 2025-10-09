@@ -113,7 +113,7 @@ bool LinkedList_Pop(LinkedList *list, LLPayload_t *payload_ptr) {
   free(ln);
   list->num_elements--;
 
-  return true;  // you may need to change this return value
+  return true;
 }
 
 void LinkedList_Append(LinkedList *list, LLPayload_t payload) {
@@ -223,7 +223,7 @@ bool LLIterator_Next(LLIterator *iter) {
     return false;
   }
 
-  return true;  // you may need to change this return value
+  return true;
 }
 
 void LLIterator_Get(LLIterator *iter, LLPayload_t *payload) {
@@ -265,21 +265,21 @@ bool LLIterator_Remove(LLIterator *iter,
   if (ln == iter->list->head) {
     iter->list->head = ln->next;
     iter->list->head->prev = NULL;
-    iter->node = ln->next;  // move to successor
+    iter->node = ln->next;
   } else if (ln == iter->list->tail) {
     iter->list->tail = ln->prev;
     iter->list->tail->next = NULL;
-    iter->node = ln->prev;  // move back to predecessor
+    iter->node = ln->prev;
   } else {
     ln->prev->next = ln->next;
     ln->next->prev = ln->prev;
-    iter->node = ln->next;  // move to successor
+    iter->node = ln->next;
   }
 
   free(ln);
   iter->list->num_elements--;
 
-  return true;  // you may need to change this return value
+  return true;
 }
 
 
@@ -308,7 +308,7 @@ bool LLSlice(LinkedList *list, LLPayload_t *payload_ptr) {
   free(ln);
   list->num_elements--;
 
-  return true;  // you may need to change this return value
+  return true;
 }
 
 void LLIteratorRewind(LLIterator *iter) {
