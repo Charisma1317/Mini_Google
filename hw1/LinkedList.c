@@ -43,7 +43,7 @@ void LinkedList_Free(LinkedList *list,
   // (using the payload_free_function supplied as an argument) and
   // the nodes themselves.
   LinkedListNode* curr = list->head;
-  while(curr != NULL) {
+  while (curr != NULL) {
     LinkedListNode* next = curr->next;
     payload_free_function(curr->payload);
     free(curr);
@@ -294,7 +294,7 @@ bool LLSlice(LinkedList *list, LLPayload_t *payload_ptr) {
   if (list->num_elements == 0) {
     return false;
   }
-  
+
   LinkedListNode *ln = list->tail;
   *payload_ptr = ln->payload;
 

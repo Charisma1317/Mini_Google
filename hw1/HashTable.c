@@ -122,7 +122,7 @@ int HashTable_NumElements(HashTable *table) {
 // - If found, *payload_out points at the HTKeyValue_t stored in the chain.
 // - If remove == true, also removes that element from the chain.
 // Returns true if found, false if not.
-static bool LookupOrRemove(LinkedList *chain, HTKey_t key, 
+static bool LookupOrRemove(LinkedList *chain, HTKey_t key,
   HTKeyValue_t **payload_out, bool remove) {
   LLIterator *iter = LLIterator_Allocate(chain);
 
@@ -195,7 +195,7 @@ bool HashTable_Find(HashTable *table,
   // Calculate which bucket and chain we're inserting into.
   bucket = HashKeyToBucketNum(table, key);
   chain = table->buckets[bucket];
-  
+
   HTKeyValue_t *payload;
   if (LookupOrRemove(chain, key, &payload, false)) {
     *keyvalue = *payload;
@@ -281,7 +281,7 @@ bool HTIterator_IsValid(HTIterator *iter) {
   if (iter->bucket_it == NULL) {
     return false;
   }
-  
+
   return LLIterator_IsValid(iter->bucket_it);
 }
 
@@ -308,7 +308,7 @@ bool HTIterator_Next(HTIterator *iter) {
       return true;
     }
     bucket++;
-  } 
+  }
 
   LLIterator_Free(iter->bucket_it);
   iter->bucket_it = NULL;
