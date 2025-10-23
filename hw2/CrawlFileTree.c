@@ -131,13 +131,21 @@ static void HandleDir(char *dirpath, DIR *d, DocTable **doctable,
   // Change/add to this loop to use the "readdir()" system call to
   // read the directory entries in the loop ("man 3 readdir").
   // Exit out of the loop when we reach the end of the directory.
-  for (i = 0 ; false; i++) {
+  while(true) {
+    dirent = readdir(d);
+    if (dirent == NULL) {
+      break;
+    }
+  
     // STEP 2.
     // If the directory entry is named "." or "..", ignore it.  Use the C
     // "continue" expression to begin the next iteration of the loop.  What
     // field in the dirent could we use to find out the name of the entry?
     // How do you compare strings in C?
-
+    if (strcmp(dirent->d_name, "." == 0) || 
+        strcmp(dirent->d_name, "..") == 0) {
+      continue;
+    }
 
     //
     // Record the name and directory status.
