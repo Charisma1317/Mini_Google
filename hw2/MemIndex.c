@@ -120,7 +120,7 @@ void MemIndex_AddPostingList(MemIndex *index, char *word, DocID_t doc_id,
     wp = (WordPostings*) malloc(sizeof(WordPostings));
     Verify333(wp != NULL);
     wp->word = word;
-    
+
     wp->postings = HashTable_Allocate(HASHTABLE_INITIAL_NUM_BUCKETS);
     Verify333(wp->postings != NULL);
 
@@ -185,7 +185,7 @@ LinkedList* MemIndex_Search(MemIndex *index, char *query[], int query_len) {
     return NULL;
   }
   wp = (WordPostings*) kv.value;
-  
+
   ret_list = LinkedList_Allocate();
   Verify333(ret_list != NULL);
 
@@ -196,21 +196,21 @@ LinkedList* MemIndex_Search(MemIndex *index, char *query[], int query_len) {
     HTKeyValue_t doc_kv;
     SearchResult *sr;
     LinkedList *positions;
-    
+
     HTIterator_Get(ht_it, &doc_kv);
-  
+
     sr = (SearchResult*) malloc(sizeof(SearchResult));
     Verify333(sr != NULL);
-    
+
     sr->doc_id = doc_kv.key;
     positions = (LinkedList*) doc_kv.value;
     sr->rank = LinkedList_NumElements(positions);
 
     LinkedList_Append(ret_list, (LLPayload_t) sr);
-    
+
     HTIterator_Next(ht_it);
   }
-  
+
   HTIterator_Free(ht_it);
 
 
@@ -233,7 +233,7 @@ LinkedList* MemIndex_Search(MemIndex *index, char *query[], int query_len) {
     // If there are no matches, it means the overall query
     // should return no documents, so free ret_list and return NULL.
     key = FNVHash64((unsigned char*) query[i], strlen(query[i]));
-  
+
     if (!HashTable_Find(index, key, &kv)) {
       LinkedList_Free(ret_list, (LLPayloadFreeFnPtr)free);
       return NULL;
@@ -258,9 +258,9 @@ LinkedList* MemIndex_Search(MemIndex *index, char *query[], int query_len) {
     for (j = 0; j < num_docs; j++) {
       SearchResult *sr;
       HTKeyValue_t doc_kv;
-      
+
       LLIterator_Get(ll_it, (LLPayload_t*) &sr);
-    
+
       if (HashTable_Find(wp->postings, sr->doc_id, &doc_kv)) {
         LinkedList *positions = (LinkedList*) doc_kv.value;
         sr->rank += LinkedList_NumElements(positions);

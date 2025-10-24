@@ -131,18 +131,13 @@ static void HandleDir(char *dirpath, DIR *d, DocTable **doctable,
   // Change/add to this loop to use the "readdir()" system call to
   // read the directory entries in the loop ("man 3 readdir").
   // Exit out of the loop when we reach the end of the directory.
-  while(true) {
-    dirent = readdir(d);
-    if (dirent == NULL) {
-      break;
-    }
-  
+  for (i = 0; (dirent = readdir(d)) != NULL;) {
     // STEP 2.
     // If the directory entry is named "." or "..", ignore it.  Use the C
     // "continue" expression to begin the next iteration of the loop.  What
     // field in the dirent could we use to find out the name of the entry?
     // How do you compare strings in C?
-    if (strcmp(dirent->d_name, ".") == 0 || 
+    if (strcmp(dirent->d_name, ".") == 0 ||
         strcmp(dirent->d_name, "..") == 0) {
       continue;
     }
@@ -154,7 +149,7 @@ static void HandleDir(char *dirpath, DIR *d, DocTable **doctable,
     // Resize the entries array if it's too small.
     if (i == entries_capacity) {
       entries_capacity *= 2;
-      entries = (struct entry_st*) 
+      entries = (struct entry_st*)
         realloc(entries, sizeof(struct entry_st) * entries_capacity);
       Verify333(entries != NULL);
     }
@@ -192,7 +187,7 @@ static void HandleDir(char *dirpath, DIR *d, DocTable **doctable,
       // using/ HandleDir() in our second pass.
       //
       // If it is neither, skip the file.
-      
+
       if (S_ISREG(st.st_mode)) {
         entries[i].is_dir = false;
         i++;
@@ -237,7 +232,6 @@ static void HandleFile(char *file_path, DocTable **doctable,
   // STEP 4.
   // Invoke ParseIntoWordPositionsTable() to build the word hashtable out
   // of the file.
-
   char *file_contents = ReadFileToString(file_path, &file_len);
   tab = ParseIntoWordPositionsTable(file_contents);
 

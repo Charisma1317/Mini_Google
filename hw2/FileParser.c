@@ -224,7 +224,6 @@ static void InsertContent(HashTable *tab, char *content) {
   // Each time you find a word that you want to record in the hashtable, call
   // AddWordPosition() helper with appropriate arguments, e.g.,
   //     AddWordPosition(tab, wordstart, pos);
-
   bool in_word = false;
   while (*cur_ptr != '\0') {
     if (isalpha(*cur_ptr)) {
@@ -243,7 +242,7 @@ static void InsertContent(HashTable *tab, char *content) {
       cur_ptr++;
     }
   }
-  
+
   if (in_word) {
     AddWordPosition(tab, word_start, word_start - content);
   }
@@ -280,10 +279,10 @@ static void AddWordPosition(HashTable *tab, char *word,
 
     wp = (WordPositions*) malloc(sizeof(WordPositions));
     Verify333(wp != NULL);
-  
+
     wp->word = (char*) malloc(strlen(word) + 1);
     Verify333(wp->word != NULL);
-    strcpy(wp->word, word);
+    snprintf(wp->word, strlen(word) + 1, "%s", word);
 
     wp->positions = LinkedList_Allocate();
     Verify333(wp->positions != NULL);

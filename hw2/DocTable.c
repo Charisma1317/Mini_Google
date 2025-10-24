@@ -68,11 +68,11 @@ DocID_t DocTable_Add(DocTable* table, char* doc_name) {
   if (res != INVALID_DOCID) {
     return res;
   }
-  
+
   doc_copy = (char*) malloc(strlen(doc_name) + 1);
   Verify333(doc_copy != NULL);
-  strcpy(doc_copy, doc_name);
-  
+  snprintf(doc_copy, strlen(doc_name) + 1, "%s", doc_name);
+
   doc_id = (DocID_t*) malloc(sizeof(DocID_t));
   Verify333(doc_id != NULL);
 
@@ -106,15 +106,15 @@ DocID_t DocTable_GetDocID(DocTable *table, char *doc_name) {
 
   // STEP 5.
   // Try to find the passed-in doc in name_to_id table.
-  
+
   key = FNVHash64((unsigned char*) doc_name, strlen(doc_name));
-  
+
   if (HashTable_Find(table->name_to_id, key, &kv)) {
     DocID_t *doc_id_ptr = (DocID_t*) kv.value;
     return *doc_id_ptr;
   }
 
-  return INVALID_DOCID;  // you may need to change this return value
+  return INVALID_DOCID;
 }
 
 char* DocTable_GetDocName(DocTable *table, DocID_t doc_id) {
@@ -128,7 +128,7 @@ char* DocTable_GetDocName(DocTable *table, DocID_t doc_id) {
   // and either return the string (i.e., the (char *)
   // saved in the value field for that key) or
   // NULL if the key isn't in the table.
-  
+
   if (HashTable_Find(table->id_to_name, doc_id, &kv)) {
     return (char*) kv.value;
   }
