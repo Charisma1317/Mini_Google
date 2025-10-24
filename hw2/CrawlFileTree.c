@@ -142,7 +142,7 @@ static void HandleDir(char *dirpath, DIR *d, DocTable **doctable,
     // "continue" expression to begin the next iteration of the loop.  What
     // field in the dirent could we use to find out the name of the entry?
     // How do you compare strings in C?
-    if (strcmp(dirent->d_name, "." == 0) || 
+    if (strcmp(dirent->d_name, ".") == 0 || 
         strcmp(dirent->d_name, "..") == 0) {
       continue;
     }
@@ -154,7 +154,7 @@ static void HandleDir(char *dirpath, DIR *d, DocTable **doctable,
     // Resize the entries array if it's too small.
     if (i == entries_capacity) {
       entries_capacity *= 2;
-      entries = (struct entry_st*)
+      entries = (struct entry_st*) 
         realloc(entries, sizeof(struct entry_st) * entries_capacity);
       Verify333(entries != NULL);
     }
@@ -192,6 +192,16 @@ static void HandleDir(char *dirpath, DIR *d, DocTable **doctable,
       // using/ HandleDir() in our second pass.
       //
       // If it is neither, skip the file.
+      
+      if (S_ISREG(st.st_mode)) {
+        entries[i].is_dir = false;
+        i++;
+      } else if (S_ISDIR(st.st_mode)) {
+        entries[i].is_dir = true;
+        i++;
+      } else {
+        free(entries[i].path_name);
+      }
     }
   }  // end iteration over directory contents ("first pass").
 
