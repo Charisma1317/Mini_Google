@@ -238,12 +238,16 @@ static void HandleFile(char *file_path, DocTable **doctable,
   // Invoke ParseIntoWordPositionsTable() to build the word hashtable out
   // of the file.
 
+  char *file_contents = ReadFileToString(file_path, &file_len);
+  tab = ParseIntoWordPositionsTable(file_contents);
 
+  if (tab == NULL) {
+    return;
+  }
 
   // STEP 5.
   // Invoke DocTable_Add() to register the new file with the doctable.
-
-
+  doc_id = DocTable_Add(*doctable, file_path);
 
   // Loop through the newly-built hash table.
   it = HTIterator_Allocate(tab);
@@ -256,8 +260,9 @@ static void HandleFile(char *file_path, DocTable **doctable,
     // Use HTIterator_Remove() to extract the next WordPositions structure out
     // of the hashtable. Then, use MemIndex_AddPostingList() to add the word,
     // document ID, and positions linked list into the inverted index.
-
-
+    HTIterator_Remove(it, &kv);
+    wp = (WordPositions*) kv.value;
+    MemIndex_AddPostingList(*index, wp->word, doc_id, wp->positions);
 
     // Since we've transferred ownership of the memory associated with both
     // the "word" and "positions" field of this WordPositions structure, and

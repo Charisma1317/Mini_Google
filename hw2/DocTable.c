@@ -100,7 +100,6 @@ DocID_t DocTable_Add(DocTable* table, char* doc_name) {
 DocID_t DocTable_GetDocID(DocTable *table, char *doc_name) {
   HTKey_t key;
   HTKeyValue_t kv;
-  DocID_t res;
 
   Verify333(table != NULL);
   Verify333(doc_name != NULL);
