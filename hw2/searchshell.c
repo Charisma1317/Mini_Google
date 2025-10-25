@@ -11,6 +11,7 @@
 
 // Feature test macro for strtok_r (c.f., Linux Programming Interface p. 63)
 #define _XOPEN_SOURCE 600
+#define _GNU_SOURCE
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,9 +26,10 @@
 
 //////////////////////////////////////////////////////////////////////////////
 // Helper function declarations, constants, etc
+#define START_SIZE 16
 
 // Prints the correct usage information for searchshell to stderr and exits
-// the program with EXIT_FAILURE status. This function does not return.
+// the program with EXIT_FAILURE status.
 static void Usage(void);
 
 /* 
@@ -39,23 +41,45 @@ paths and their rank scores (number of query word occurrences).
 Parameters:
 - dt: the DocTable mapping document IDs to file paths
 - mi: the MemIndex containing the inverted index for searching
-Returns: nothing
 */
 static void ProcessQueries(DocTable *dt, MemIndex *mi);
 
 /* 
-Reads a single line of input from the specified file stream.
-Reads up to 1023 characters from the file, removes any trailing newline,
-and returns a dynamically allocated copy of the line. The caller is
-responsible for freeing the returned string.
+Reads a single line of input from the specified file stream using getline().
+Dynamically allocates memory for the line based on its actual length.
+The caller is responsible for freeing the returned string.
 Parameters:
 - f: the file stream to read from
 - ret_str: output parameter where the allocated string is returned
 Returns:
 - the length of the line read, or
-- -1 on EOF or error
+- EXIT_FAILURE on EOF or error
 */
 static int GetNextLine(FILE *f, char **ret_str);
+
+/*
+Parses a query string into an array of lowercase words.
+Tokenizes the query string on whitespace and converts
+each word to lowercase. Allocates memory for the word array which grows
+as needed.
+Parameters:
+- query_line: the input string to parse
+- query_words: output parameter for dynamically allocated array of word pointers
+- num_words: output parameter for the number of words parsed
+Returns: EXIT_SUCCESS on success, EXIT_FAILURE on memory allocation failure
+*/
+static int ParseQuery(char *query_line, char ***query_words, int *num_words);
+
+/*
+Prints search results with document names and ranks.
+Iterates through the results list and displays each document's path and
+rank score (total number of query word occurrences). Prints "[no results]" if
+result list is empty.
+Parameters:
+- dt: the DocTable for looking up document paths from IDs
+- results: linked list of SearchResult structures
+*/
+static void PrintResults(DocTable *dt, LinkedList *results);
 
 
 //////////////////////////////////////////////////////////////////////////////
@@ -114,79 +138,109 @@ static void Usage(void) {
 }
 
 static void ProcessQueries(DocTable *dt, MemIndex *mi) {
-  while (1) {
+  while (true) {
     char *query_line = NULL;
-    char *query_words[128];
+    char **query_words = NULL;
     int num_words = 0;
 
     printf("enter query:\n");
 
-    if (GetNextLine(stdin, &query_line) == -1) {
+    if (GetNextLine(stdin, &query_line) == EXIT_FAILURE) {
       break;
     }
 
-    char *saveptr;
-    char *word = strtok_r(query_line, " \t", &saveptr);
-
-    while (word != NULL && num_words < 128) {
-      for (int i = 0; word[i] != '\0'; i++) {
-        word[i] = tolower(word[i]);
-      }
-      query_words[num_words++] = word;
-      word = strtok_r(NULL, " \t", &saveptr);
+    if (ParseQuery(query_line, &query_words, &num_words) == EXIT_FAILURE) {
+      free(query_line);
+      continue;
     }
 
     if (num_words == 0) {
+      free(query_words);
       free(query_line);
       continue;
     }
 
     LinkedList *results = MemIndex_Search(mi, query_words, num_words);
-    if (results == NULL || LinkedList_NumElements(results) == 0) {
-      printf("  [no results]\n");
-      if (results != NULL) {
-        LinkedList_Free(results, (LLPayloadFreeFnPtr)free);
-      }
-    } else {
-      LLIterator *it = LLIterator_Allocate(results);
-      Verify333(it != NULL);
+    PrintResults(dt, results);
 
-      while (LLIterator_IsValid(it)) {
-        SearchResult *sr;
-        LLIterator_Get(it, (LLPayload_t*)&sr);
-        char *doc_name = DocTable_GetDocName(dt, sr->doc_id);
-        printf("  %s (%d)\n", doc_name, sr->rank);
-        LLIterator_Next(it);
-      }
-
-      LLIterator_Free(it);
-      LinkedList_Free(results, (LLPayloadFreeFnPtr)free);
-    }
-
+    free(query_words);
     free(query_line);
   }
 }
 
 static int GetNextLine(FILE *f, char **ret_str) {
-  char buf[1024];
+  size_t len = 0;
+  ssize_t read;
 
-  if (fgets(buf, sizeof(buf), f) == NULL) {
-    *ret_str = NULL;
-    return -1;
+  read = getline(ret_str, &len, f);
+  if (read == -1) {
+    return EXIT_FAILURE;
   }
 
-  int len = strlen(buf);
+  return (int)read;
+}
 
-  if (len > 0 && buf[len - 1] == '\n') {
-    buf[len - 1] = '\0';
-    len--;
+static int ParseQuery(char *query_line, char ***query_words, int *num_words) {
+  int capacity = START_SIZE;
+  int count = 0;
+  char *saveptr;
+  char *word;
+
+  size_t len = strlen(query_line);
+  if (len > 0 && query_line[len - 1] == '\n') {
+    query_line[len - 1] = '\0';
   }
 
-  *ret_str = (char*)malloc(len + 1);
-  if (*ret_str == NULL) {
-    return -1;
+  *query_words = (char**)malloc(capacity * sizeof(char*));
+  if (*query_words == NULL) {
+    return EXIT_FAILURE;
   }
-  snprintf(*ret_str, len + 1, "%s", buf);
 
-  return len;
+  word = strtok_r(query_line, " \t", &saveptr);
+
+  while (word != NULL) {
+    for (int i = 0; word[i] != '\0'; i++) {
+      word[i] = tolower(word[i]);
+    }
+    if (count >= capacity) {
+      capacity *= 2;
+      char **new_array = (char**)realloc(*query_words,
+                                         capacity * sizeof(char*));
+      if (new_array == NULL) {
+        free(*query_words);
+        return EXIT_FAILURE;
+      }
+      *query_words = new_array;
+    }
+
+    (*query_words)[count++] = word;
+    word = strtok_r(NULL, " \t", &saveptr);
+  }
+
+  *num_words = count;
+  return EXIT_SUCCESS;
+}
+
+static void PrintResults(DocTable *dt, LinkedList *results) {
+  if (results == NULL || LinkedList_NumElements(results) == 0) {
+    printf("  [no results]\n");
+    if (results != NULL) {
+      LinkedList_Free(results, (LLPayloadFreeFnPtr)free);
+    }
+    return;
+  }
+
+  LLIterator *it = LLIterator_Allocate(results);
+  Verify333(it != NULL);
+
+  while (LLIterator_IsValid(it)) {
+    SearchResult *sr;
+    LLIterator_Get(it, (LLPayload_t*)&sr);
+    char *doc_name = DocTable_GetDocName(dt, sr->doc_id);
+    printf("  %s (%d)\n", doc_name, sr->rank);
+    LLIterator_Next(it);
+  }
+
+  LLIterator_Free(it);
+  LinkedList_Free(results, (LLPayloadFreeFnPtr)free);
 }
