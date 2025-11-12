@@ -51,7 +51,6 @@ bool DocTableReader::LookupDocID(const DocID_t &doc_id,
     Verify333(fread(&curr_header, sizeof(DoctableElementHeader), 1, file_) == 1);
     curr_header.ToHostFormat();
 
-
     // Is it a match?
     if (curr_header.doc_id == doc_id) {
       // Yes!  Extract the filename, using a stringstream and its "<<"
@@ -69,8 +68,6 @@ bool DocTableReader::LookupDocID(const DocID_t &doc_id,
       // and return it through the output parameter ret_str.  Return
       // true.
       *ret_str = ss.str();
-
-
       return true;
     }
   }

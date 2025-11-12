@@ -106,7 +106,7 @@ list<DocIDElementHeader> DocIDTableReader::GetDocIDList() const {
     // chain element in the bucket.
     for (int j = 0; j < bucket_rec.chain_num_elements; j++) {
       // Seek to chain element's position field in the bucket header.
-      Verify333(fseek(file_, bucket_rec.bucket_position
+      Verify333(fseek(file_, bucket_rec.position
                              + j*sizeof(ElementPositionRecord), SEEK_SET) == 0);
 
       // STEP 6.
@@ -115,7 +115,7 @@ list<DocIDElementHeader> DocIDTableReader::GetDocIDList() const {
       ElementPositionRecord element_pos;
       Verify333(fread(&element_pos, sizeof(ElementPositionRecord), 1, file_) == 1);
       element_pos.ToHostFormat();
-      Verify333(fseek(file_, element_pos.element_position, SEEK_SET) == 0);
+      Verify333(fseek(file_, element_pos.position, SEEK_SET) == 0);
 
 
       // STEP 7.

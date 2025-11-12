@@ -81,33 +81,25 @@ QueryProcessor::ProcessQuery(const vector<string> &query) const {
   // (the only step in this file)
   vector<QueryProcessor::QueryResult> final_result;
 
-  // Process each index file
   for (int idx = 0; idx < array_len_; idx++) {
-    // Map from docID to rank for this index
     std::map<DocID_t, int> docid_ranks;
-    
-    // Process each query word
+
     for (const string &word : query) {
-      // Look up the word in this index
       DocIDTableReader *ditr = itr_array_[idx]->LookupWord(word);
       
       if (ditr == nullptr) {
-        // Word not found - no documents in this index match
         docid_ranks.clear();
         break;
       }
-      
-      // Get all docIDs for this word
+
       list<DocIDElementHeader> docid_list = ditr->GetDocIDList();
       delete ditr;
       
       if (docid_ranks.empty()) {
-        // First word - initialize ranks
         for (const auto &doc_header : docid_list) {
           docid_ranks[doc_header.doc_id] = doc_header.num_positions;
         }
       } else {
-        // Not the first word - filter and update ranks
         std::map<DocID_t, int> new_ranks;
         for (const auto &doc_header : docid_list) {
           if (docid_ranks.find(doc_header.doc_id) != docid_ranks.end()) {
@@ -117,14 +109,12 @@ QueryProcessor::ProcessQuery(const vector<string> &query) const {
         }
         docid_ranks = new_ranks;
       }
-      
-      // If no documents remain, we're done with this index
+
       if (docid_ranks.empty()) {
         break;
       }
     }
-    
-    // Convert docid_ranks to QueryResults
+
     for (const auto &pair : docid_ranks) {
       QueryResult result;
       string doc_name;
@@ -136,8 +126,6 @@ QueryProcessor::ProcessQuery(const vector<string> &query) const {
     }
   }
 
-
-  // Sort the final results.
   sort(final_result.begin(), final_result.end());
   return final_result;
 }
