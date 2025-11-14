@@ -70,7 +70,7 @@ HashTableReader::LookupElementPositions(HTKey_t hash_key) const {
   // correct order (i.e., append to the end of the list).
   if (bucket_rec.chain_num_elements > 0) {
     Verify333(fseek(file_, bucket_rec.position, SEEK_SET) == 0);
-    
+
     for (int i = 0; i < bucket_rec.chain_num_elements; i++) {
       ElementPositionRecord epr;
       Verify333(fread(&epr, sizeof(ElementPositionRecord), 1, file_) == 1);

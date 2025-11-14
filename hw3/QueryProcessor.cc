@@ -73,6 +73,70 @@ typedef struct {
   int rank;        // The rank of the result so far.
 } IdxQueryResult;
 
+// Helper function to process a single query word against a map of docID ranks.
+// Returns false if the word is not found.
+// Updates docid_ranks in place to contain only documents that have this word,
+// with their ranks incremented by the number of occurrences.
+static bool ProcessWord(const string &word,
+                       IndexTableReader *itr,
+                       std::map<DocID_t, int> *docid_ranks) {
+  DocIDTableReader *ditr = itr->LookupWord(word);
+
+  if (ditr == nullptr) {
+    docid_ranks->clear();
+    return false;
+  }
+
+  list<DocIDElementHeader> docid_list = ditr->GetDocIDList();
+  delete ditr;
+
+  if (docid_ranks->empty()) {
+    for (const auto &doc_header : docid_list) {
+      (*docid_ranks)[doc_header.doc_id] = doc_header.num_positions;
+    }
+  } else {
+    std::map<DocID_t, int> new_ranks;
+    for (const auto &doc_header : docid_list) {
+      if (docid_ranks->find(doc_header.doc_id) != docid_ranks->end()) {
+        new_ranks[doc_header.doc_id] =
+            (*docid_ranks)[doc_header.doc_id] + doc_header.num_positions;
+      }
+    }
+    *docid_ranks = new_ranks;
+  }
+
+  return !docid_ranks->empty();
+}
+
+// Helper function to process all query words against a single index file.
+// Returns a map from docID to rank for documents matching all query words.
+static std::map<DocID_t, int> ProcessIndex(const vector<string> &query,
+                                           IndexTableReader *itr) {
+  std::map<DocID_t, int> docid_ranks;
+  for (const string &word : query) {
+    if (!ProcessWord(word, itr, &docid_ranks)) {
+      return std::map<DocID_t, int>();
+    }
+  }
+
+  return docid_ranks;
+}
+
+// Helper function to convert docID->rank map to QueryResults with filenames.
+static void AddResultsFromIndex(const std::map<DocID_t, int> &docid_ranks,
+                                DocTableReader *dtr,
+                                vector<QueryProcessor::QueryResult> *results) {
+  for (const auto &pair : docid_ranks) {
+    QueryProcessor::QueryResult result;
+    string doc_name;
+    if (dtr->LookupDocID(pair.first, &doc_name)) {
+      result.document_name = doc_name;
+      result.rank = pair.second;
+      results->push_back(result);
+    }
+  }
+}
+
 vector<QueryProcessor::QueryResult>
 QueryProcessor::ProcessQuery(const vector<string> &query) const {
   Verify333(query.size() > 0);
@@ -82,50 +146,11 @@ QueryProcessor::ProcessQuery(const vector<string> &query) const {
   vector<QueryProcessor::QueryResult> final_result;
 
   for (int idx = 0; idx < array_len_; idx++) {
-    std::map<DocID_t, int> docid_ranks;
-
-    for (const string &word : query) {
-      DocIDTableReader *ditr = itr_array_[idx]->LookupWord(word);
-      
-      if (ditr == nullptr) {
-        docid_ranks.clear();
-        break;
-      }
-
-      list<DocIDElementHeader> docid_list = ditr->GetDocIDList();
-      delete ditr;
-      
-      if (docid_ranks.empty()) {
-        for (const auto &doc_header : docid_list) {
-          docid_ranks[doc_header.doc_id] = doc_header.num_positions;
-        }
-      } else {
-        std::map<DocID_t, int> new_ranks;
-        for (const auto &doc_header : docid_list) {
-          if (docid_ranks.find(doc_header.doc_id) != docid_ranks.end()) {
-            new_ranks[doc_header.doc_id] = 
-                docid_ranks[doc_header.doc_id] + doc_header.num_positions;
-          }
-        }
-        docid_ranks = new_ranks;
-      }
-
-      if (docid_ranks.empty()) {
-        break;
-      }
-    }
-
-    for (const auto &pair : docid_ranks) {
-      QueryResult result;
-      string doc_name;
-      if (dtr_array_[idx]->LookupDocID(pair.first, &doc_name)) {
-        result.document_name = doc_name;
-        result.rank = pair.second;
-        final_result.push_back(result);
-      }
-    }
+    std::map<DocID_t, int> docid_ranks = ProcessIndex(query, itr_array_[idx]);
+    AddResultsFromIndex(docid_ranks, dtr_array_[idx], &final_result);
   }
 
+  // Sort the final results.
   sort(final_result.begin(), final_result.end());
   return final_result;
 }

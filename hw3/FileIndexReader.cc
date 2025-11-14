@@ -78,8 +78,7 @@ FileIndexReader::FileIndexReader(const string &file_name,
       int bytes_to_read;
       if (left_to_read < kBufSize) {
         bytes_to_read = left_to_read;
-      }
-      else {
+      } else {
         bytes_to_read = kBufSize;
       }
       size_t bytes_read = fread(buf, 1, bytes_to_read, file_);

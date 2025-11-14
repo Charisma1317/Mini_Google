@@ -243,8 +243,7 @@ static int WriteHeader(FILE *f, int doctable_bytes, int memidx_bytes) {
     int bytes_to_read;
     if (bytes_remaining < 512) {
       bytes_to_read = bytes_remaining;
-    }
-    else {
+    } else {
       bytes_to_read = 512;
     }
     size_t bytes_read = fread(buffer, 1, bytes_to_read, f);

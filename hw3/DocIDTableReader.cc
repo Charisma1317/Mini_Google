@@ -113,7 +113,8 @@ list<DocIDElementHeader> DocIDTableReader::GetDocIDList() const {
       // Read the next element position from the bucket header.
       // and seek to the element itself.
       ElementPositionRecord element_pos;
-      Verify333(fread(&element_pos, sizeof(ElementPositionRecord), 1, file_) == 1);
+      Verify333(fread(&element_pos, sizeof(ElementPositionRecord), 1,
+                      file_) == 1);
       element_pos.ToHostFormat();
       Verify333(fseek(file_, element_pos.position, SEEK_SET) == 0);
 

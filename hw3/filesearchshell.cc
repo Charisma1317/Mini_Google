@@ -11,16 +11,46 @@
 
 #include <cstdlib>    // for EXIT_SUCCESS, EXIT_FAILURE
 #include <iostream>   // for std::cout, std::cerr, etc.
+#include <string>     // for std::string
+#include <sstream>    // for std::stringstream
+#include <vector>     // for std::vector
+#include <list>       // for std::list
+#include <algorithm>  // for std::transform
+#include <cctype>     // for std::tolower
 
 #include "./QueryProcessor.h"
 
 using std::cerr;
+using std::cin;
+using std::cout;
 using std::endl;
+using std::string;
+using std::vector;
+using std::list;
+using std::stringstream;
+using hw3::QueryProcessor;
 
 // Error usage message for the client to see
 // Arguments:
 // - prog_name: Name of the program
 static void Usage(char *prog_name);
+
+// Helper function to convert a string to lowercase
+// Arguments:
+// - str: The string to convert
+// Returns: The lowercase version of the string
+static string ToLower(const string &str);
+
+// Helper function to read a query line and split it into words
+// Arguments:
+// - query_words: A vector to store the query words
+// Returns: true if successful, false on EOF
+static bool ReadQuery(vector<string> *query_words);
+
+// Helper function to print the query results
+// Arguments:
+// - results: The vector of query results to print
+static void PrintResults(const vector<QueryProcessor::QueryResult> &results);
 
 // Your job is to implement the entire filesearchshell.cc
 // functionality. We're essentially giving you a blank screen to work
@@ -86,7 +116,28 @@ int main(int argc, char **argv) {
   // STEP 1:
   // Implement filesearchshell!
   // Probably want to write some helper methods ...
-  while (1) { }
+  list<string> index_list;
+  for (int i = 1; i < argc; i++) {
+    index_list.push_back(argv[i]);
+  }
+
+  QueryProcessor qp(index_list);
+
+  while (true) {
+    cout << "Enter query:" << endl;
+
+    vector<string> query_words;
+    if (!ReadQuery(&query_words)) {
+      break;
+    }
+
+    if (query_words.empty()) {
+      continue;
+    }
+
+    vector<QueryProcessor::QueryResult> results = qp.ProcessQuery(query_words);
+    PrintResults(results);
+  }
 
   return EXIT_SUCCESS;
 }
@@ -94,4 +145,40 @@ int main(int argc, char **argv) {
 static void Usage(char *prog_name) {
   cerr << "Usage: " << prog_name << " [index files+]" << endl;
   exit(EXIT_FAILURE);
+}
+
+static string ToLower(const string &str) {
+  string result = str;
+  std::transform(result.begin(), result.end(), result.begin(),
+                 [](unsigned char c) { return std::tolower(c); });
+  return result;
+}
+
+static bool ReadQuery(vector<string> *query_words) {
+  query_words->clear();
+  string line;
+
+  if (!std::getline(cin, line)) {
+    return false;
+  }
+
+  stringstream ss(line);
+  string word;
+
+  while (ss >> word) {
+    query_words->push_back(ToLower(word));
+  }
+
+  return true;
+}
+
+static void PrintResults(const vector<QueryProcessor::QueryResult> &results) {
+  if (results.empty()) {
+    cout << "  [no results]" << endl;
+  } else {
+    for (const auto &result : results) {
+      cout << "  " << result.document_name << " (" << result.rank << ")"
+           << endl;
+    }
+  }
 }
