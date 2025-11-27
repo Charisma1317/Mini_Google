@@ -58,9 +58,23 @@ bool IsPathSafe(const string &root_dir, const string &test_file) {
   // path of a file.)
 
   // STEP 1
+  char root_abs[PATH_MAX];
+  char test_abs[PATH_MAX];
 
+  if (realpath(root_dir.c_str(), root_abs) == nullptr) {
+    return false;
+  }
+  if (realpath(test_file.c_str(), test_abs) == nullptr) {
+    return false;
+  }
 
-  return true;  // you may want to change this return value
+  string root_path(root_abs);
+  if (root_path[root_path.length() - 1] != '/') {
+    root_path.append("/");
+  }
+
+  string test_path(test_abs);
+  return test_path.substr(0, root_path.length()) == root_path;
 }
 
 string EscapeHtml(const string &from) {
@@ -74,8 +88,11 @@ string EscapeHtml(const string &from) {
   // looked up online.
 
   // STEP 2
-
-
+  replace_all(ret, "&", "&amp;");
+  replace_all(ret, "<", "&lt;");
+  replace_all(ret, ">", "&gt;");
+  replace_all(ret, "\"", "&quot;");
+  replace_all(ret, "'", "&#39;");
   return ret;
 }
 
