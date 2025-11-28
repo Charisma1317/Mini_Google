@@ -92,7 +92,7 @@ string EscapeHtml(const string &from) {
   replace_all(ret, "<", "&lt;");
   replace_all(ret, ">", "&gt;");
   replace_all(ret, "\"", "&quot;");
-  replace_all(ret, "'", "&#39;");
+  replace_all(ret, "'", "&apos;");
   return ret;
 }
 
