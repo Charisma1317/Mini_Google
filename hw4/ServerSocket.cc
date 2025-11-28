@@ -58,8 +58,8 @@ bool ServerSocket::BindAndListen(int ai_family, int *const listen_fd) {
 
   memset(&hints, 0, sizeof(hints));
   hints.ai_family = ai_family;      // AF_INET, AF_INET6, or AF_UNSPEC
-  hints.ai_socktype = SOCK_STREAM; // stream
-  hints.ai_flags = AI_PASSIVE;     // use wildcard "in6addr_any" address
+  hints.ai_socktype = SOCK_STREAM;  // stream
+  hints.ai_flags = AI_PASSIVE;      // use wildcard "in6addr_any" address
 
   int ret = getaddrinfo(nullptr, port_str, &hints, &results);
   if (ret != 0) {
@@ -78,7 +78,7 @@ bool ServerSocket::BindAndListen(int ai_family, int *const listen_fd) {
     setsockopt(tmp_listen_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
 
     if (rp->ai_family == AF_INET6) {
-      int v6only = 0;  // allow both v6 and v4-mapped
+      int v6only = 0;
       setsockopt(tmp_listen_fd, IPPROTO_IPV6, IPV6_V6ONLY, &v6only,
              sizeof(v6only));
     }

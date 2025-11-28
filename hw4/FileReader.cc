@@ -45,8 +45,17 @@ bool FileReader::ReadFile(string *const contents) {
   // HttpUtils.h above the MallocDeleter class for details.
 
   // STEP 1:
+  // First, ensure the requested file is inside the base directory.
+  if (!IsPathSafe(basedir_, full_file))
+    return false;
 
+  int size = 0;
+  char *buf = ::ReadFileToString(full_file.c_str(), &size);
+  if (buf == nullptr)
+    return false;
 
+  contents->assign(buf, size);
+  free(buf);
   return true;
 }
 
