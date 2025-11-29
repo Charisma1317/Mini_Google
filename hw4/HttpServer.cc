@@ -32,6 +32,7 @@ using std::map;
 using std::string;
 using std::stringstream;
 using std::unique_ptr;
+using std::vector;
 
 namespace hw4 {
 ///////////////////////////////////////////////////////////////////////////////
@@ -168,12 +169,27 @@ static void HttpServer_ThrFn(ThreadPool::Task *t) {
   // this function.
 
   // STEP 1:
-  HttpRequest rq;  // you should probably initialize this somehow
+  HttpConnection hc(hst->client_fd);
+  HttpRequest rq;
   while (!hst->server_->IsShuttingDown()) {
+    if (!hc.GetNextRequest(&rq)) {
+      break;
+    }
 
     // If the client requested the server to shut down, do so.
     if (StringStartsWith(rq.uri(), "/quitquitquit")) {
       hst->server_->BeginShutdown();
+      break;
+    }
+
+    HttpResponse response = ProcessRequest(rq, hst->base_dir, *hst->indices);
+
+    if (!hc.WriteResponse(response)) {
+      break;
+    }
+
+    string conn_header = rq.GetHeaderValue("connection");
+    if (conn_header == "close") {
       break;
     }
   }
@@ -221,15 +237,59 @@ static HttpResponse ProcessFileRequest(const string &uri,
   string file_name = "";
 
   // STEP 2:
+  URLParser up;
+  up.Parse(uri);
+  file_name = up.path();
 
+  if (StringStartsWith(file_name, "/static/")) {
+    file_name = file_name.substr(8);
+  }
 
-  // If you couldn't find the file, return an HTTP 404 error.
+  FileReader fr(base_dir, file_name);
+  string file_contents;
+  if (!fr.ReadFile(&file_contents)) {
+    // If you couldn't find the file, return an HTTP 404 error.
+    ret.set_protocol("HTTP/1.1");
+    ret.set_response_code(404);
+    ret.set_message("Not Found");
+    ret.AppendToBody("<html><body>Couldn't find file \""
+                     + EscapeHtml(file_name)
+                     + "\"</body></html>\n");
+    return ret;
+  }
+
   ret.set_protocol("HTTP/1.1");
-  ret.set_response_code(404);
-  ret.set_message("Not Found");
-  ret.AppendToBody("<html><body>Couldn't find file \""
-                   + EscapeHtml(file_name)
-                   + "\"</body></html>\n");
+  ret.set_response_code(200);
+  ret.set_message("OK");
+
+  string content_type = "text/plain";
+  if (file_name.size() >= 4) {
+    size_t dot_pos = file_name.rfind('.');
+    if (dot_pos != string::npos) {
+      string ext = file_name.substr(dot_pos);
+      boost::to_lower(ext);
+      if (ext == ".html" || ext == ".htm") {
+        content_type = "text/html";
+      } else if (ext == ".txt") {
+        content_type = "text/plain";
+      } else if (ext == ".css") {
+        content_type = "text/css";
+      } else if (ext == ".jpg" || ext == ".jpeg") {
+        content_type = "image/jpeg";
+      } else if (ext == ".png") {
+        content_type = "image/png";
+      } else if (ext == ".gif") {
+        content_type = "image/gif";
+      } else if (ext == ".xml") {
+        content_type = "text/xml";
+      } else if (ext == ".js" || ext == ".json") {
+        content_type = "application/javascript";
+      }
+    }
+  }
+  ret.set_content_type(content_type);
+  ret.AppendToBody(file_contents);
+
   return ret;
 }
 
@@ -260,7 +320,58 @@ static HttpResponse ProcessQueryRequest(const string &uri,
   //    tags!)
 
   // STEP 3:
+  ret.set_protocol("HTTP/1.1");
+  ret.set_response_code(200);
+  ret.set_message("OK");
+  ret.set_content_type("text/html");
+  ret.AppendToBody(kThreegleStr);
 
+  URLParser up;
+  up.Parse(uri);
+  map<string, string> args = up.args();
+
+  if (args.find("terms") != args.end()) {
+    string search_terms = args["terms"];
+
+    boost::to_lower(search_terms);
+    vector<string> query_words;
+    boost::split(query_words, search_terms, boost::is_any_of(" \t\n\r,"));
+
+    vector<string> filtered_words;
+    for (const auto &word : query_words) {
+      if (!word.empty()) {
+        filtered_words.push_back(word);
+      }
+    }
+
+    if (!filtered_words.empty()) {
+      hw3::QueryProcessor qp(indices);
+      vector<hw3::QueryProcessor::QueryResult> results = qp.ProcessQuery(filtered_words);
+
+      if (results.empty()) {
+        ret.AppendToBody("<p>No results found for your query.</p>\n");
+      } else {
+        ret.AppendToBody("<p>Search results for: ");
+        ret.AppendToBody(EscapeHtml(search_terms));
+        ret.AppendToBody("</p>\n");
+        ret.AppendToBody("<ol>\n");
+
+        for (const auto &result : results) {
+          ret.AppendToBody("<li><a href=\"/static/");
+          ret.AppendToBody(EscapeHtml(result.document_name));
+          ret.AppendToBody("\">");
+          ret.AppendToBody(EscapeHtml(result.document_name));
+          ret.AppendToBody("</a> (rank: ");
+          ret.AppendToBody(std::to_string(result.rank));
+          ret.AppendToBody(")</li>\n");
+        }
+
+        ret.AppendToBody("</ol>\n");
+      }
+    }
+  }
+
+  ret.AppendToBody("</body></html>\n");
   return ret;
 }
 

@@ -101,5 +101,34 @@ static void GetPortAndPath(int argc,
   // - You have at least 1 index, and all indices are readable files
 
   // STEP 1:
+  if (argc < 4) {
+    Usage(argv[0]);
+  }
+
+  int port_num = std::stoi(argv[1]);
+  if (port_num <= 0 || port_num >= 65536) {
+    cerr << "Port number must be between 1 and 65535" << endl;
+    Usage(argv[0]);
+  }
+  *port = static_cast<uint16_t>(port_num);
+
+  *path = argv[2];
+  DIR *d = opendir(path->c_str());
+  if (d == nullptr) {
+    cerr << "Error: directory '" << *path << "' is not readable" << endl;
+    Usage(argv[0]);
+  }
+  closedir(d);
+
+  for (int i = 3; i < argc; i++) {
+    string index_file = argv[i];
+    int fd = open(index_file.c_str(), O_RDONLY);
+    if (fd < 0) {
+      cerr << "Error: index file '" << index_file << "' is not readable" << endl;
+      Usage(argv[0]);
+    }
+    close(fd);
+    indices->push_back(index_file);
+  }
 }
 

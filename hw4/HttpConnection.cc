@@ -47,9 +47,24 @@ bool HttpConnection::GetNextRequest(HttpRequest *const request) {
   // next time the caller invokes GetNextRequest()!
 
   // STEP 1:
+  const int read_size = 16384;
+  unsigned char buf[read_size];
 
+  while (true) {
+    size_t header_end = buffer_.find(kHeaderEnd);
+    if (header_end != string::npos) {
+      string complete_request = buffer_.substr(0, header_end + kHeaderEndLen);
+      buffer_ = buffer_.substr(header_end + kHeaderEndLen);
+      *request = ParseRequest(complete_request);
+      return true;
+    }
 
-  return false;  // you may need to change this return value
+    int num_read = WrappedRead(fd_, buf, read_size);
+    if (num_read <= 0) {
+      return false;
+    }
+    buffer_.append(reinterpret_cast<char *>(buf), num_read);
+  }
 }
 
 bool HttpConnection::WriteResponse(const HttpResponse &response) const {
@@ -86,7 +101,32 @@ HttpRequest HttpConnection::ParseRequest(const string &request) const {
   // Note: If a header is malformed, skip that line.
 
   // STEP 2:
+  vector<string> lines;
+  boost::split(lines, request, boost::is_any_of("\r\n"));
 
+  if (lines.size() > 0) {
+    vector<string> tokens;
+    boost::split(tokens, lines[0], boost::is_any_of(" "));
+    if (tokens.size() >= 2) {
+      req.set_uri(tokens[1]);
+    }
+  }
+
+  for (size_t i = 1; i < lines.size(); i++) {
+    string line = lines[i];
+    boost::trim(line);
+    if (line.empty())
+      continue;
+    size_t colon_pos = line.find(':');
+    if (colon_pos == string::npos) {
+      continue;
+    }
+    string header_name = line.substr(0, colon_pos);
+    string header_value = line.substr(colon_pos + 1);
+    boost::trim(header_name);
+    boost::trim(header_value);
+    req.AddHeader(header_name, header_value);
+  }
 
   return req;
 }
