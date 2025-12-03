@@ -245,6 +245,17 @@ static HttpResponse ProcessFileRequest(const string &uri,
     file_name = file_name.substr(8);
   }
 
+  string full_path = base_dir + "/" + file_name;
+  if (!IsPathSafe(base_dir, full_path)) {
+    ret.set_protocol("HTTP/1.1");
+    ret.set_response_code(404);
+    ret.set_message("Not Found");
+    ret.AppendToBody("<html><body>Couldn't find file \""
+                     + EscapeHtml(file_name)
+                     + "\"</body></html>\n");
+    return ret;
+  }
+
   FileReader fr(base_dir, file_name);
   string file_contents;
   if (!fr.ReadFile(&file_contents)) {
@@ -349,7 +360,9 @@ static HttpResponse ProcessQueryRequest(const string &uri,
       vector<hw3::QueryProcessor::QueryResult> results = qp.ProcessQuery(filtered_words);
 
       if (results.empty()) {
-        ret.AppendToBody("<p>No results found for your query.</p>\n");
+        ret.AppendToBody("<p>No results found for <b>");
+        ret.AppendToBody(EscapeHtml(search_terms));
+        ret.AppendToBody("</b></p>\n");
       } else {
         ret.AppendToBody("<p>Search results for: ");
         ret.AppendToBody(EscapeHtml(search_terms));
