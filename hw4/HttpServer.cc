@@ -41,6 +41,8 @@ namespace hw4 {
 // static
 const int HttpServer::kNumThreads = 8;
 
+const size_t kStaticPrefixLen = 8;
+
 static const char *kThreegleStr =
   "<html><head><title>333gle</title></head>\n"
   "<body>\n"
@@ -242,7 +244,7 @@ static HttpResponse ProcessFileRequest(const string &uri,
   file_name = up.path();
 
   if (StringStartsWith(file_name, "/static/")) {
-    file_name = file_name.substr(8);
+    file_name = file_name.substr(kStaticPrefixLen);
   }
 
   string full_path = base_dir + "/" + file_name;
@@ -357,7 +359,8 @@ static HttpResponse ProcessQueryRequest(const string &uri,
 
     if (!filtered_words.empty()) {
       hw3::QueryProcessor qp(indices);
-      vector<hw3::QueryProcessor::QueryResult> results = qp.ProcessQuery(filtered_words);
+      vector<hw3::QueryProcessor::QueryResult> results
+        = qp.ProcessQuery(filtered_words);
 
       if (results.empty()) {
         ret.AppendToBody("<p>No results found for <b>");

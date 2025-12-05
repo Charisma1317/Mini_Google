@@ -115,7 +115,8 @@ static void GetPortAndPath(int argc,
   *path = argv[2];
   DIR *d = opendir(path->c_str());
   if (d == nullptr) {
-    cerr << "Error: directory '" << *path << "' is not readable" << endl;
+    cerr << "Error: directory '" << *path
+      << "' is not readable" << endl;
     Usage(argv[0]);
   }
   closedir(d);
@@ -124,7 +125,8 @@ static void GetPortAndPath(int argc,
     string index_file = argv[i];
     int fd = open(index_file.c_str(), O_RDONLY);
     if (fd < 0) {
-      cerr << "Error: index file '" << index_file << "' is not readable" << endl;
+      cerr << "Error: index file '" << index_file
+        << "' is not readable" << endl;
       Usage(argv[0]);
     }
     close(fd);
